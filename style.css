@@ -1,0 +1,300 @@
+:root {
+  --verde: #174D3D;
+  --vermelho: #B83D48;
+  --dourado: #D4B16A;
+  --areia: #F6F0E5;
+  --branco: #FFFFFF;
+  --texto: #263B35;
+  --cinza: #64748B;
+  --borda: #E4E7E2;
+}
+
+* {
+  box-sizing: border-box;
+}
+
+body {
+  margin: 0;
+  font-family: Arial, Helvetica, sans-serif;
+  background: var(--areia);
+  color: var(--texto);
+  line-height: 1.5;
+}
+
+[hidden], .hidden, .oculto {
+  display: none !important;
+}
+
+.cabecalho {
+  background: linear-gradient(135deg, #174D3D, #28765C);
+  color: white;
+  padding: 28px 16px;
+  text-align: center;
+  border-bottom: 4px solid var(--dourado);
+}
+
+.logo {
+  font-size: 36px;
+  font-weight: bold;
+  letter-spacing: 3px;
+}
+
+.cabecalho h1 {
+  margin: 8px 0;
+}
+
+.cabecalho p {
+  margin: 5px 0;
+  font-size: 14px;
+}
+
+.cabecalho span {
+  color: #F5DDA9;
+  font-size: 13px;
+}
+
+main {
+  width: 100%;
+  max-width: 900px;
+  margin: auto;
+  padding: 16px;
+}
+
+.card {
+  background: var(--branco);
+  border: 1px solid var(--borda);
+  border-radius: 18px;
+  padding: 20px;
+  margin-bottom: 16px;
+  box-shadow: 0 4px 15px rgba(23, 77, 61, 0.07);
+}
+
+h2, h3 {
+  color: var(--verde);
+  margin-top: 0;
+}
+
+#telaLogin {
+  max-width: 420px;
+  margin: 24px auto;
+}
+
+label {
+  display: block;
+  font-weight: bold;
+  font-size: 14px;
+  margin: 12px 0 6px;
+}
+
+input, select {
+  width: 100%;
+  min-height: 46px;
+  padding: 12px;
+  margin-bottom: 12px;
+  border: 1px solid #CDD6D0;
+  border-radius: 10px;
+  background: white;
+  color: var(--texto);
+  font-family: inherit;
+  font-size: 16px;
+}
+
+input:focus, select:focus {
+  outline: 2px solid var(--dourado);
+  border-color: var(--verde);
+}
+
+button {
+  min-height: 44px;
+  padding: 12px 16px;
+  border: none;
+  border-radius: 10px;
+  background: var(--verde);
+  color: white;
+  font-size: 14px;
+  font-weight: bold;
+  cursor: pointer;
+  transition: opacity 0.2s;
+}
+
+button:active {
+  opacity: 0.8;
+}
+
+button:disabled {
+  background: #DCE1DE;
+  color: #626B65;
+  cursor: not-allowed;
+}
+
+#btnLogin {
+  width: 100%;
+  margin-top: 10px;
+}
+
+#btnSair {
+  background: var(--vermelho);
+}
+
+.usuario {
+  background: white;
+  border-radius: 14px;
+  padding: 16px;
+  margin-bottom: 16px;
+  border-left: 4px solid var(--dourado);
+}
+
+#saudacao {
+  font-weight: bold;
+  color: var(--verde);
+}
+
+#familiaUsuario {
+  font-size: 14px;
+  color: var(--cinza);
+}
+
+.menu {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 8px;
+  margin: 16px 0;
+}
+
+.menu button {
+  background: white;
+  color: var(--verde);
+  border: 1px solid var(--borda);
+}
+
+.menu button.ativo,
+.menu button.active,
+.menu button[aria-selected="true"] {
+  background: var(--verde);
+  color: white;
+}
+
+.indicadores {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 10px;
+  margin: 16px 0;
+}
+
+.indicadores > div {
+  background: #F5F8F5;
+  border: 1px solid var(--borda);
+  border-radius: 12px;
+  padding: 14px 8px;
+  text-align: center;
+  font-size: 13px;
+}
+
+#totalProdutos,
+#totalDisponiveis,
+#totalReservados,
+#totalComprados {
+  display: block;
+  font-size: 26px;
+  font-weight: bold;
+}
+
+#totalProdutos {
+  color: var(--verde);
+}
+
+#totalDisponiveis {
+  color: #28765C;
+}
+
+#totalReservados {
+  color: #956B19;
+}
+
+#totalComprados {
+  color: #2563EB;
+}
+
+.produto, .produto-card, .item {
+  background: white;
+  border: 1px solid var(--borda);
+  border-radius: 12px;
+  padding: 14px;
+  margin-bottom: 10px;
+}
+
+.status {
+  display: inline-block;
+  padding: 5px 10px;
+  border-radius: 20px;
+  font-size: 12px;
+  font-weight: bold;
+}
+
+.status.disponivel {
+  background: #E1F3E8;
+  color: #17633A;
+}
+
+.status.reservado {
+  background: #FFF0CC;
+  color: #805900;
+}
+
+.status.comprado {
+  background: #E1EDFF;
+  color: #2455A4;
+}
+
+#listaProdutos,
+#listaPraia,
+#listaBebidas {
+  margin-top: 16px;
+}
+
+#mensagemLogin,
+#mensagemProdutos {
+  font-size: 14px;
+  margin-top: 10px;
+}
+
+.erro {
+  color: var(--vermelho);
+}
+
+.sucesso {
+  color: var(--verde);
+}
+
+#resumoRateio {
+  background: #F5F8F5;
+  border-radius: 12px;
+  padding: 16px;
+}
+
+footer {
+  text-align: center;
+  color: var(--cinza);
+  font-size: 12px;
+  padding: 24px 16px;
+}
+
+@media (min-width: 700px) {
+  .menu, .indicadores {
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+  }
+
+  main {
+    padding: 24px;
+  }
+}
+
+@media (max-width: 380px) {
+  .card {
+    padding: 14px;
+  }
+
+  button {
+    padding: 10px;
+  }
+}
