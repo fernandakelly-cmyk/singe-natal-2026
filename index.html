@@ -1,0 +1,175 @@
+
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta name="theme-color" content="#174C3C">
+  <title>SINGE | Natal na Praia 2026</title>
+  <link rel="stylesheet" href="style.css">
+</head>
+
+<body>
+
+  <header class="cabecalho">
+    <div class="logo">🎄</div>
+    <h1>SINGE</h1>
+    <p>Sistema Integrado de Natal,
+       Gastronomia e Entretenimento</p>
+    <span>Natal na Praia 2026</span>
+    <p>24 a 26 de dezembro</p>
+  </header>
+
+  <main>
+
+    <section id="telaLogin" class="card">
+
+      <h2>Bem-vindos!</h2>
+      <p>Nosso Natal começa aqui.</p>
+
+      <form id="formLogin">
+
+        <label for="email">E-mail</label>
+        <input
+          type="email"
+          id="email"
+          placeholder="Seu e-mail"
+          autocomplete="username"
+          required
+        >
+
+        <label for="senha">Senha</label>
+        <input
+          type="password"
+          id="senha"
+          placeholder="Sua senha"
+          autocomplete="current-password"
+          required
+        >
+
+        <button type="submit" id="btnLogin">
+          Entrar
+        </button>
+
+      </form>
+
+      <p id="mensagemLogin" role="status"></p>
+
+    </section>
+
+    <section id="telaPrincipal" hidden>
+
+      <div class="card usuario">
+
+        <h2 id="saudacao">Bem-vindo!</h2>
+        <p id="familiaUsuario"></p>
+
+        <button id="btnSair" type="button">
+          Sair
+        </button>
+
+      </div>
+
+      <nav class="menu" aria-label="Módulos">
+
+        <button data-modulo="levar">
+          🛒 Levar de casa
+        </button>
+
+        <button data-modulo="praia">
+          🌴 Comprar na praia
+        </button>
+
+        <button data-modulo="bebidas">
+          🥤 Bebidas
+        </button>
+
+        <button data-modulo="rateio">
+          💰 Rateio
+        </button>
+
+      </nav>
+
+      <section id="moduloLevar" class="card">
+
+        <h2>🛒 Levar de casa</h2>
+
+        <div class="indicadores">
+
+          <div>
+            <strong id="totalProdutos">0</strong>
+            <span>Produtos</span>
+          </div>
+
+          <div>
+            <strong id="totalDisponiveis">0</strong>
+            <span>Disponíveis</span>
+          </div>
+
+          <div>
+            <strong id="totalReservados">0</strong>
+            <span>Reservados</span>
+          </div>
+
+          <div>
+            <strong id="totalComprados">0</strong>
+            <span>Comprados</span>
+          </div>
+
+        </div>
+
+        <label for="buscaProduto">Buscar produto</label>
+        <input
+          type="search"
+          id="buscaProduto"
+          placeholder="Digite o nome do produto"
+        >
+
+        <label for="filtroStatus">Filtrar por situação</label>
+
+        <select id="filtroStatus">
+          <option value="todos">Todos</option>
+          <option value="disponivel">Disponíveis</option>
+          <option value="reservado">Reservados</option>
+          <option value="comprado">Comprados</option>
+          <option value="meus">Minha família</option>
+        </select>
+
+        <p id="mensagemProdutos" role="status"></p>
+
+        <div id="listaProdutos"></div>
+
+      </section>
+
+      <section id="moduloPraia" class="card" hidden>
+        <h2>🌴 Comprar na praia</h2>
+        <p>Lista de produtos para compra no destino.</p>
+        <div id="listaPraia"></div>
+      </section>
+
+      <section id="moduloBebidas" class="card" hidden>
+        <h2>🥤 Bebidas</h2>
+        <p>Módulo em desenvolvimento.</p>
+        <div id="listaBebidas"></div>
+      </section>
+
+      <section id="moduloRateio" class="card" hidden>
+        <h2>💰 Rateio de despesas</h2>
+        <p>Módulo em desenvolvimento.</p>
+        <div id="resumoRateio"></div>
+      </section>
+
+    </section>
+
+  </main>
+
+  <footer>
+    <p>SINGE © 2026</p>
+    <p>Organizando momentos, compartilhando memórias.</p>
+    <span>🎄 🌊 ❤️</span>
+  </footer>
+
+  <script type="module" src="app.js"></script>
+
+</body>
+</html>
