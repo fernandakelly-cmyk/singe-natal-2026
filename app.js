@@ -137,10 +137,10 @@ onAuthStateChanged(auth, async user => {
   } catch (erro) {
     if (sessao !== versaoSessao) return;
 
-    mensagem(
-      "mensagemLogin",
-      "Não foi possível validar seu cadastro.",
-      true
+mensagem(
+  "mensagemLogin",
+  "Erro na validação: " + (erro.code || erro.message),
+  true
     );
 
     try {
