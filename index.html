@@ -149,13 +149,27 @@
 
       <section id="moduloBebidas" class="card" hidden>
         <h2>🥤 Bebidas</h2>
-        <p>Módulo em desenvolvimento.</p>
+        <p>Gestão de bebidas — Equipe JVV</p>
+        <p id="permissaoBebidas"></p>
+        <form id="formBebidas" hidden>
+          <label for="nomeBebida">Bebida</label>
+          <input id="nomeBebida" maxlength="100" required>
+          <label for="quantidadeBebida">Quantidade (unidades)</label>
+          <input id="quantidadeBebida" type="number" min="1" max="10000" step="1" required>
+          <label for="precoBebida">Valor unitário (R$)</label>
+          <input id="precoBebida" type="number" min="0" max="10000" step="0.01" required>
+          <p id="previaBebida"></p>
+          <button id="salvarBebida" type="submit">Cadastrar bebida</button>
+          <button id="cancelarBebida" type="button" hidden>Cancelar edição</button>
+        </form>
+        <p id="mensagemBebidas" role="status"></p>
+        <p id="totalBebidas"></p>
         <div id="listaBebidas"></div>
       </section>
 
       <section id="moduloRateio" class="card" hidden>
         <h2>💰 Rateio de despesas</h2>
-        <p>Módulo em desenvolvimento.</p>
+        <p>Rateio de bebidas entre as três famílias. As despesas da praia serão incluídas em outra etapa.</p>
         <div id="resumoRateio"></div>
       </section>
 
@@ -169,7 +183,7 @@
     <span>🎄 🌊 ❤️</span>
   </footer>
 
-  <script type="module" src="app.js"></script>
+  <script type="module" src="app.js?v=2"></script>
 
 </body>
 </html>
