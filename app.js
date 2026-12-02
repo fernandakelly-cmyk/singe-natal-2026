@@ -1,3 +1,4 @@
+
 import { initializeApp } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-app.js";
 
 import {
@@ -13,10 +14,13 @@ import {
   doc,
   getDoc,
   onSnapshot,
-  runTransaction
+  runTransaction,
+  addDoc,
+  updateDoc,
+  deleteDoc
 } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-firestore.js";
 
-// Configuração do Firebase
+// CONFIGURAÇÃO DO FIREBASE
 
 const firebaseConfig = {
   apiKey: "AIzaSyDarKmPzpWd7gRHeuxUTPn5jocFKGruPHE",
@@ -31,16 +35,21 @@ const app = initializeApp(firebaseConfig);
 const auth = getAuth(app);
 const db = getFirestore(app);
 
-// Variáveis do sistema
+// VARIÁVEIS DO SISTEMA
 
 let usuarioAtual = null;
 let produtos = [];
+let bebidas = [];
+
 let cancelarEscuta = null;
+let cancelarEscutaBebidas = null;
 let versaoSessao = 0;
+let bebidaEmEdicao = null;
+let bebidasCarregadas = false;
 
 const el = id => document.getElementById(id);
 
-// Mensagens
+// FUNÇÕES AUXILIARES
 
 function mensagem(id, texto, erro = false) {
   const elemento = el(id);
@@ -48,7 +57,41 @@ function mensagem(id, texto, erro = false) {
   elemento.className = erro ? "erro" : "sucesso";
 }
 
-// Login
+function moeda(valor) {
+  return Number(valor).toLocaleString("pt-BR", {
+    style: "currency",
+    currency: "BRL"
+  });
+}
+
+function normalizar(texto) {
+  return String(texto ?? "")
+    .normalize("NFD")
+    .replace(/[\u0300-\u036f]/g, "")
+    .toLowerCase();
+}
+
+function criarTexto(tag, texto, classe) {
+  const elemento = document.createElement(tag);
+  elemento.textContent = texto;
+
+  if (classe) elemento.className = classe;
+
+  return elemento;
+}
+
+function criarBotao(texto, acao) {
+  const botao = document.createElement("button");
+
+  botao.type = "button";
+  botao.textContent = texto;
+  botao.style.margin = "8px 6px 0 0";
+  botao.addEventListener("click", acao);
+
+  return botao;
+}
+
+// LOGIN
 
 el("formLogin").addEventListener("submit", async event => {
   event.preventDefault();
@@ -62,19 +105,23 @@ el("formLogin").addEventListener("submit", async event => {
   try {
     await signInWithEmailAndPassword(auth, email, senha);
     el("senha").value = "";
+
   } catch (erro) {
+
     mensagem(
       "mensagemLogin",
       "Não foi possível entrar. Verifique os dados e a conexão.",
       true
     );
-    console.error(erro.code);
+
+    console.error(erro);
+
   } finally {
     el("btnLogin").disabled = false;
   }
 });
 
-// Controle de sessão
+// CONTROLE DE SESSÃO
 
 onAuthStateChanged(auth, async user => {
 
@@ -85,17 +132,37 @@ onAuthStateChanged(auth, async user => {
     cancelarEscuta = null;
   }
 
+  if (cancelarEscutaBebidas) {
+    cancelarEscutaBebidas();
+    cancelarEscutaBebidas = null;
+  }
+
   usuarioAtual = null;
   produtos = [];
+  bebidas = [];
+  bebidasCarregadas = false;
+
+  limparFormularioBebidas();
 
   el("telaPrincipal").hidden = true;
   el("telaLogin").hidden = false;
+  el("formBebidas").hidden = true;
+
   el("listaProdutos").replaceChildren();
   el("listaPraia").replaceChildren();
+  el("listaBebidas").replaceChildren();
+  el("resumoRateio").replaceChildren();
+
+  el("totalBebidas").textContent = "";
+  el("permissaoBebidas").textContent = "";
+
+  mensagem("mensagemBebidas", "");
+  mensagem("mensagemProdutos", "");
 
   if (!user) return;
 
   try {
+
     const consulta = await getDoc(
       doc(db, "usuarios", user.uid)
     );
@@ -132,42 +199,42 @@ onAuthStateChanged(auth, async user => {
     el("telaPrincipal").hidden = false;
 
     abrirModulo("levar");
+
+    configurarPermissaoBebidas();
     carregarProdutos();
+    carregarBebidas();
 
   } catch (erro) {
+
     if (sessao !== versaoSessao) return;
 
-mensagem(
-  "mensagemLogin",
-  "Erro na validação: " + (erro.code || erro.message),
-  true
+    mensagem(
+      "mensagemLogin",
+      "Erro na validação: " + (erro.code || erro.message),
+      true
     );
 
     try {
       await signOut(auth);
     } catch (e) {
-      console.error(e.code);
+      console.error(e);
     }
 
     console.error(erro);
   }
 });
 
-// Encerrar sessão
+// ENCERRAR SESSÃO
 
 el("btnSair").addEventListener("click", async () => {
   try {
     await signOut(auth);
   } catch (erro) {
-    mensagem(
-      "mensagemProdutos",
-      "Não foi possível sair. Tente novamente.",
-      true
-    );
+    alert("Não foi possível sair. Tente novamente.");
   }
 });
 
-// Navegação entre módulos
+// NAVEGAÇÃO ENTRE MÓDULOS
 
 const modulos = {
   levar: "moduloLevar",
@@ -184,6 +251,7 @@ function abrirModulo(nome) {
 
   document.querySelectorAll("[data-modulo]")
     .forEach(botao => {
+
       const ativo = botao.dataset.modulo === nome;
 
       botao.classList.toggle("ativo", ativo);
@@ -198,9 +266,11 @@ document.querySelectorAll("[data-modulo]")
     });
   });
 
-// Leitura dos produtos em tempo real
+// LEITURA DOS PRODUTOS
 
 function carregarProdutos() {
+
+  const sessao = versaoSessao;
 
   mensagem("mensagemProdutos", "Carregando produtos...");
 
@@ -208,6 +278,9 @@ function carregarProdutos() {
     collection(db, "produtos"),
 
     snapshot => {
+
+      if (sessao !== versaoSessao) return;
+
       produtos = snapshot.docs.map(item => ({
         ...item.data(),
         id: item.id
@@ -227,7 +300,11 @@ function carregarProdutos() {
     },
 
     erro => {
+
+      if (sessao !== versaoSessao) return;
+
       produtos = [];
+
       atualizarIndicadores();
       renderizarProdutos();
       renderizarPraia();
@@ -243,7 +320,7 @@ function carregarProdutos() {
   );
 }
 
-// Indicadores
+// INDICADORES
 
 function atualizarIndicadores() {
 
@@ -263,7 +340,7 @@ function atualizarIndicadores() {
     lista.filter(p => p.status === "comprado").length;
 }
 
-// Busca e filtros
+// BUSCA E FILTROS
 
 el("buscaProduto").addEventListener(
   "input", renderizarProdutos
@@ -273,39 +350,12 @@ el("filtroStatus").addEventListener(
   "change", renderizarProdutos
 );
 
-function normalizar(texto) {
-  return String(texto ?? "")
-    .normalize("NFD")
-    .replace(/[\u0300-\u036f]/g, "")
-    .toLowerCase();
-}
-
-// Criação dos cartões
-
-function criarTexto(tag, texto, classe) {
-  const elemento = document.createElement(tag);
-
-  elemento.textContent = texto;
-
-  if (classe) elemento.className = classe;
-
-  return elemento;
-}
-
-function criarBotao(texto, acao) {
-  const botao = document.createElement("button");
-
-  botao.type = "button";
-  botao.textContent = texto;
-  botao.style.margin = "8px 6px 0 0";
-  botao.addEventListener("click", acao);
-
-  return botao;
-}
+// CARTÕES DE PRODUTOS
 
 function criarCartao(produto) {
 
   const cartao = document.createElement("article");
+
   cartao.className = "produto";
 
   cartao.append(
@@ -320,7 +370,7 @@ function criarCartao(produto) {
   return cartao;
 }
 
-// Lista: levar de casa
+// LEVAR DE CASA
 
 function renderizarProdutos() {
 
@@ -373,6 +423,7 @@ function renderizarProdutos() {
     cartao.append(status);
 
     if (produto.familiaResponsavel > 0) {
+
       cartao.append(
         criarTexto(
           "p",
@@ -429,18 +480,23 @@ function renderizarProdutos() {
   });
 }
 
-// Reserva, compra e liberação
+// RESERVA, COMPRA E LIBERAÇÃO
 
 async function alterarProduto(id, acao) {
 
   if (!usuarioAtual) return;
 
   const familia = usuarioAtual.familia;
+  const sessao = versaoSessao;
   const referencia = doc(db, "produtos", id);
 
   try {
 
     await runTransaction(db, async transacao => {
+
+      if (sessao !== versaoSessao) {
+        throw new Error("Sessão alterada.");
+      }
 
       const consulta = await transacao.get(referencia);
 
@@ -488,11 +544,12 @@ async function alterarProduto(id, acao) {
         });
 
       } else {
-        throw new Error(
-          "A situação do produto mudou."
-        );
+
+        throw new Error("A situação do produto mudou.");
       }
     });
+
+    if (sessao !== versaoSessao) return;
 
     mensagem(
       "mensagemProdutos",
@@ -500,6 +557,8 @@ async function alterarProduto(id, acao) {
     );
 
   } catch (erro) {
+
+    if (sessao !== versaoSessao) return;
 
     mensagem(
       "mensagemProdutos",
@@ -511,7 +570,7 @@ async function alterarProduto(id, acao) {
   }
 }
 
-// Lista: comprar na praia
+// COMPRAR NA PRAIA
 
 function renderizarPraia() {
 
@@ -523,13 +582,550 @@ function renderizarPraia() {
   );
 
   if (itens.length === 0) {
+
     lista.append(
       criarTexto("p", "Aguardando cadastro dos produtos.")
     );
+
     return;
   }
 
   itens.forEach(produto => {
     lista.append(criarCartao(produto));
   });
+}
+
+// =====================================
+// MÓDULO DE BEBIDAS — EQUIPE JVV
+// =====================================
+
+// PERMISSÕES
+
+function podeGerenciarBebidas() {
+
+  if (!usuarioAtual || usuarioAtual.ativo !== true) {
+    return false;
+  }
+
+  return (
+    usuarioAtual.perfil === "admin" ||
+    (
+      usuarioAtual.familia === 3 &&
+      usuarioAtual.gestorBebidas === true
+    )
+  );
+}
+
+function configurarPermissaoBebidas() {
+
+  const permitido = podeGerenciarBebidas();
+
+  el("formBebidas").hidden = !permitido;
+
+  el("permissaoBebidas").textContent = permitido
+    ? "Você possui autorização para gerenciar as bebidas."
+    : "Acompanhe as bebidas cadastradas pela equipe JVV.";
+}
+
+// CARREGAMENTO EM TEMPO REAL
+
+function carregarBebidas() {
+
+  const sessao = versaoSessao;
+
+  bebidasCarregadas = false;
+
+  mensagem("mensagemBebidas", "Carregando bebidas...");
+
+  atualizarRateio();
+
+  cancelarEscutaBebidas = onSnapshot(
+    collection(db, "bebidas"),
+
+    snapshot => {
+
+      if (sessao !== versaoSessao) return;
+
+      bebidas = snapshot.docs.map(item => ({
+        ...item.data(),
+        id: item.id
+      }));
+
+      bebidas.sort((a, b) =>
+        String(a.nome).localeCompare(
+          String(b.nome), "pt-BR"
+        )
+      );
+
+      bebidasCarregadas = true;
+
+      renderizarBebidas();
+      atualizarRateio();
+
+      mensagem("mensagemBebidas", "");
+    },
+
+    erro => {
+
+      if (sessao !== versaoSessao) return;
+
+      bebidas = [];
+      bebidasCarregadas = false;
+
+      renderizarBebidas();
+      atualizarRateio();
+
+      mensagem(
+        "mensagemBebidas",
+        "Não foi possível carregar as bebidas.",
+        true
+      );
+
+      console.error(erro);
+    }
+  );
+}
+
+// CÁLCULO EM CENTAVOS
+
+function subtotalCentavos(bebida) {
+
+  const quantidade = Number(bebida.quantidade);
+  const preco = Number(bebida.precoUnitario);
+
+  if (
+    !Number.isInteger(quantidade) ||
+    quantidade < 1 ||
+    quantidade > 10000 ||
+    !Number.isFinite(preco) ||
+    preco < 0 ||
+    preco > 10000
+  ) {
+    return null;
+  }
+
+  return quantidade * Math.round(preco * 100);
+}
+
+function totalBebidasCentavos() {
+
+  let total = 0;
+
+  for (const bebida of bebidas) {
+
+    const subtotal = subtotalCentavos(bebida);
+
+    if (subtotal === null) return null;
+
+    total += subtotal;
+
+    if (!Number.isSafeInteger(total)) return null;
+  }
+
+  return total;
+}
+
+// PRÉVIA DO VALOR
+
+function atualizarPreviaBebida() {
+
+  const quantidade = el("quantidadeBebida").value;
+  const preco = el("precoBebida").value;
+
+  if (quantidade === "" || preco === "") {
+
+    el("previaBebida").textContent =
+      "Subtotal: R$ 0,00";
+
+    return;
+  }
+
+  const subtotal = subtotalCentavos({
+    quantidade: Number(quantidade),
+    precoUnitario: Number(preco)
+  });
+
+  el("previaBebida").textContent = subtotal === null
+    ? "Verifique os valores informados."
+    : `Subtotal: ${moeda(subtotal / 100)}`;
+}
+
+el("quantidadeBebida").addEventListener(
+  "input", atualizarPreviaBebida
+);
+
+el("precoBebida").addEventListener(
+  "input", atualizarPreviaBebida
+);
+
+// CADASTRAR OU EDITAR BEBIDA
+
+el("formBebidas").addEventListener("submit", async event => {
+
+  event.preventDefault();
+
+  if (!podeGerenciarBebidas()) return;
+
+  const sessao = versaoSessao;
+  const idEdicao = bebidaEmEdicao;
+
+  const nome = el("nomeBebida").value.trim();
+
+  const quantidade = Number(
+    el("quantidadeBebida").value
+  );
+
+  const precoUnitario = Number(
+    el("precoBebida").value
+  );
+
+  if (
+    !nome ||
+    nome.length > 100 ||
+    el("precoBebida").value === "" ||
+    subtotalCentavos({ quantidade, precoUnitario }) === null
+  ) {
+
+    mensagem(
+      "mensagemBebidas",
+      "Preencha os campos corretamente.",
+      true
+    );
+
+    return;
+  }
+
+  const dados = {
+    nome,
+    quantidade,
+    precoUnitario: Math.round(precoUnitario * 100) / 100
+  };
+
+  el("salvarBebida").disabled = true;
+  el("cancelarBebida").disabled = true;
+
+  try {
+
+    if (idEdicao) {
+
+      await updateDoc(
+        doc(db, "bebidas", idEdicao),
+        dados
+      );
+
+    } else {
+
+      await addDoc(
+        collection(db, "bebidas"),
+        dados
+      );
+    }
+
+    if (sessao !== versaoSessao) return;
+
+    limparFormularioBebidas();
+
+    mensagem(
+      "mensagemBebidas",
+      idEdicao
+        ? "Bebida atualizada com sucesso!"
+        : "Bebida cadastrada com sucesso!"
+    );
+
+  } catch (erro) {
+
+    if (sessao !== versaoSessao) return;
+
+    mensagem(
+      "mensagemBebidas",
+      "Não foi possível salvar a bebida. Verifique sua conexão e permissão.",
+      true
+    );
+
+    console.error(erro);
+
+  } finally {
+
+    if (sessao === versaoSessao) {
+      el("salvarBebida").disabled = false;
+      el("cancelarBebida").disabled = false;
+    }
+  }
+});
+
+// LIMPAR FORMULÁRIO
+
+function limparFormularioBebidas() {
+
+  bebidaEmEdicao = null;
+
+  el("formBebidas").reset();
+
+  el("salvarBebida").textContent =
+    "Cadastrar bebida";
+
+  el("salvarBebida").disabled = false;
+  el("cancelarBebida").disabled = false;
+  el("cancelarBebida").hidden = true;
+
+  atualizarPreviaBebida();
+}
+
+el("cancelarBebida").addEventListener("click", () => {
+  limparFormularioBebidas();
+  mensagem("mensagemBebidas", "");
+});
+
+// EDITAR BEBIDA
+
+function editarBebida(bebida) {
+
+  if (!podeGerenciarBebidas()) return;
+  if (el("salvarBebida").disabled) return;
+
+  bebidaEmEdicao = bebida.id;
+
+  el("nomeBebida").value = bebida.nome;
+  el("quantidadeBebida").value = bebida.quantidade;
+  el("precoBebida").value = bebida.precoUnitario;
+
+  el("salvarBebida").textContent =
+    "Salvar alterações";
+
+  el("cancelarBebida").hidden = false;
+
+  atualizarPreviaBebida();
+
+  el("formBebidas").scrollIntoView({
+    behavior: "smooth",
+    block: "start"
+  });
+}
+
+// EXCLUIR BEBIDA
+
+async function excluirBebida(bebida) {
+
+  if (!podeGerenciarBebidas()) return;
+
+  const sessao = versaoSessao;
+
+  const confirmar = confirm(
+    `Deseja excluir "${bebida.nome}" da lista?`
+  );
+
+  if (!confirmar) return;
+
+  try {
+
+    await deleteDoc(
+      doc(db, "bebidas", bebida.id)
+    );
+
+    if (sessao !== versaoSessao) return;
+
+    if (bebidaEmEdicao === bebida.id) {
+      limparFormularioBebidas();
+    }
+
+    mensagem(
+      "mensagemBebidas",
+      "Bebida excluída com sucesso!"
+    );
+
+  } catch (erro) {
+
+    if (sessao !== versaoSessao) return;
+
+    mensagem(
+      "mensagemBebidas",
+      "Não foi possível excluir a bebida.",
+      true
+    );
+
+    console.error(erro);
+  }
+}
+
+// LISTAGEM DE BEBIDAS
+
+function renderizarBebidas() {
+
+  const lista = el("listaBebidas");
+
+  lista.replaceChildren();
+
+  if (!usuarioAtual) return;
+
+  if (!bebidasCarregadas) {
+
+    el("totalBebidas").textContent =
+      "Total indisponível.";
+
+    return;
+  }
+
+  const total = totalBebidasCentavos();
+
+  el("totalBebidas").textContent = total === null
+    ? "Total indisponível: verifique os registros."
+    : `Total de bebidas: ${moeda(total / 100)}`;
+
+  el("totalBebidas").style.fontWeight = "bold";
+
+  if (bebidas.length === 0) {
+
+    lista.append(
+      criarTexto("p", "Nenhuma bebida cadastrada.")
+    );
+
+    return;
+  }
+
+  bebidas.forEach(bebida => {
+
+    const cartao = document.createElement("article");
+
+    cartao.className = "produto";
+
+    const subtotal = subtotalCentavos(bebida);
+
+    cartao.append(
+      criarTexto("h3", bebida.nome),
+
+      criarTexto(
+        "p",
+        `Quantidade: ${bebida.quantidade} un`
+      ),
+
+      criarTexto(
+        "p",
+        `Valor unitário: ${moeda(bebida.precoUnitario)}`
+      ),
+
+      criarTexto(
+        "strong",
+        subtotal === null
+          ? "Valor inválido"
+          : `Subtotal: ${moeda(subtotal / 100)}`
+      )
+    );
+
+    if (podeGerenciarBebidas()) {
+
+      const acoes = document.createElement("div");
+
+      const editar = criarBotao(
+        "Editar",
+        () => editarBebida(bebida)
+      );
+
+      const excluir = criarBotao(
+        "Excluir",
+        () => excluirBebida(bebida)
+      );
+
+      excluir.style.backgroundColor = "#B53545";
+      excluir.style.color = "#FFFFFF";
+
+      acoes.append(editar, excluir);
+      cartao.append(acoes);
+    }
+
+    lista.append(cartao);
+  });
+}
+
+// =====================================
+// MÓDULO DE RATEIO
+// =====================================
+
+function atualizarRateio() {
+
+  const resumo = el("resumoRateio");
+
+  resumo.replaceChildren();
+
+  if (!usuarioAtual) return;
+
+  if (!bebidasCarregadas) {
+
+    resumo.append(
+      criarTexto("p", "Aguardando os dados das bebidas.")
+    );
+
+    return;
+  }
+
+  const total = totalBebidasCentavos();
+
+  if (total === null) {
+
+    resumo.append(
+      criarTexto("p", "Não foi possível calcular o rateio.")
+    );
+
+    return;
+  }
+
+  const base = Math.floor(total / 3);
+  const resto = total % 3;
+
+  const cartaoTotal = document.createElement("article");
+
+  cartaoTotal.className = "produto";
+
+  cartaoTotal.append(
+    criarTexto("h3", "🥤 Total de bebidas"),
+    criarTexto("h2", moeda(total / 100)),
+    criarTexto("p", "Divisão entre as três famílias")
+  );
+
+  resumo.append(cartaoTotal);
+
+  for (let familia = 1; familia <= 3; familia++) {
+
+    const valor = base + (familia <= resto ? 1 : 0);
+
+    const cartao = document.createElement("article");
+
+    cartao.className = "produto";
+
+    const minhaFamilia =
+      usuarioAtual.familia === familia;
+
+    cartao.append(
+      criarTexto(
+        "h3",
+        minhaFamilia
+          ? `Família ${familia} — Minha família`
+          : `Família ${familia}`
+      ),
+
+      criarTexto("h2", moeda(valor / 100))
+    );
+
+    if (minhaFamilia) {
+      cartao.style.borderLeft = "5px solid #174C3C";
+    }
+
+    resumo.append(cartao);
+  }
+
+  resumo.append(
+    criarTexto(
+      "p",
+      "O valor é dividido igualmente entre as três famílias, independentemente do número de integrantes."
+    )
+  );
+
+  if (resto > 0) {
+
+    resumo.append(
+      criarTexto(
+        "p",
+        "Foi aplicado um ajuste de centavos para que a soma das parcelas corresponda ao total."
+      )
+    );
+  }
 }
