@@ -4,23 +4,117 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <meta name="theme-color" content="#174C3C">
+  <meta name="theme-color" content="#174D3D">
   <title>SINGE | Natal na Praia 2026</title>
-  <link rel="stylesheet" href="style.css">
+  <link rel="stylesheet" href="style.css?v=3">
 </head>
 
 <body>
 
+  <!-- CARTÃO ANIMADO DE NATAL -->
+
+  <section
+    id="cartaoNatal"
+    class="cartao-natal"
+    role="dialog"
+    aria-modal="true"
+    aria-labelledby="tituloNatal"
+    hidden
+  >
+
+    <div id="estrelasNatal" aria-hidden="true"></div>
+
+    <div class="cartao-natal-conteudo">
+
+      <div class="natal-arvore" aria-hidden="true">
+
+        <svg viewBox="0 0 112 130">
+
+          <path
+            d="M56 2 L60 11 L70 12 L62 19 L64 29 L56 24 L47 29 L49 19 L42 12 L52 11 Z"
+            fill="#F6D78B"
+            class="luz-natal"
+          />
+
+          <path
+            d="M56 28 L25 68 H40 L14 94 H33 L4 119 H108 L79 94 H98 L72 68 H87 Z"
+            fill="#4B8B70"
+            stroke="#C6AD6C"
+            stroke-width="1"
+          />
+
+          <path
+            d="M30 64 Q58 80 83 67 M19 91 Q57 108 93 91 M15 113 Q58 128 99 113"
+            stroke="#E6C77F"
+            stroke-width="1.8"
+            fill="none"
+          />
+
+          <g fill="#F6D78B">
+            <circle class="luz-natal" cx="56" cy="48" r="3"/>
+            <circle class="luz-natal" cx="40" cy="79" r="3"/>
+            <circle class="luz-natal" cx="75" cy="86" r="3"/>
+            <circle class="luz-natal" cx="57" cy="103" r="3"/>
+            <circle class="luz-natal" cx="27" cy="108" r="2.5"/>
+            <circle class="luz-natal" cx="85" cy="110" r="2.5"/>
+          </g>
+
+        </svg>
+
+      </div>
+
+      <div class="natal-identidade">
+        NATAL NA PRAIA · 2026
+      </div>
+
+      <h2 id="tituloNatal">
+        O melhor presente é estarmos juntos.
+      </h2>
+
+      <p>
+        Que o nosso Natal seja repleto de abraços,
+        risadas, amor e momentos que se
+        transformarão em lindas memórias.
+      </p>
+
+      <div class="natal-felicitacao">
+        Feliz Natal, família!
+      </div>
+
+      <p class="natal-assinatura">
+        Com carinho, de nossa família
+        para nossa família.
+      </p>
+
+      <button id="btnCelebrar" type="button">
+        Vamos celebrar! ♥
+      </button>
+
+      <p class="natal-rodape">
+        SINGE — Organizando momentos,
+        compartilhando memórias.
+      </p>
+
+    </div>
+
+  </section>
+
+  <!-- CABEÇALHO -->
+
   <header class="cabecalho">
     <div class="logo">🎄</div>
     <h1>SINGE</h1>
-    <p>Sistema Integrado de Natal,
-       Gastronomia e Entretenimento</p>
+    <p>
+      Sistema Integrado de Natal,
+      Gastronomia e Entretenimento
+    </p>
     <span>Natal na Praia 2026</span>
     <p>24 a 26 de dezembro</p>
   </header>
 
   <main>
+
+    <!-- LOGIN -->
 
     <section id="telaLogin" class="card">
 
@@ -30,6 +124,7 @@
       <form id="formLogin">
 
         <label for="email">E-mail</label>
+
         <input
           type="email"
           id="email"
@@ -39,6 +134,7 @@
         >
 
         <label for="senha">Senha</label>
+
         <input
           type="password"
           id="senha"
@@ -51,17 +147,28 @@
           Entrar
         </button>
 
+        <button
+          type="button"
+          id="btnRecuperarSenha"
+          hidden
+        >
+          Esqueci minha senha
+        </button>
+
       </form>
 
       <p id="mensagemLogin" role="status"></p>
 
     </section>
 
+    <!-- TELA PRINCIPAL -->
+
     <section id="telaPrincipal" hidden>
 
       <div class="card usuario">
 
         <h2 id="saudacao">Bem-vindo!</h2>
+
         <p id="familiaUsuario"></p>
 
         <button id="btnSair" type="button">
@@ -69,6 +176,8 @@
         </button>
 
       </div>
+
+      <!-- MENU -->
 
       <nav class="menu" aria-label="Módulos">
 
@@ -89,6 +198,151 @@
         </button>
 
       </nav>
+
+      <!-- CADASTRO ADMINISTRATIVO -->
+
+      <section
+        id="areaAdministrativa"
+        class="card area-administrativa"
+        hidden
+      >
+
+        <h3>⚙️ Gestão de produtos</h3>
+
+        <button
+          id="btnAdicionarProduto"
+          class="botao-adicionar"
+          type="button"
+        >
+          + Adicionar produto
+        </button>
+
+        <form
+          id="formProduto"
+          class="formulario-produto"
+          hidden
+        >
+
+          <h3 id="tituloFormProduto">
+            Cadastrar novo produto
+          </h3>
+
+          <label for="nomeProduto">
+            Nome do produto
+          </label>
+
+          <input
+            id="nomeProduto"
+            maxlength="100"
+            required
+          >
+
+          <label for="categoriaProduto">
+            Categoria
+          </label>
+
+          <input
+            id="categoriaProduto"
+            list="categoriasProdutos"
+            maxlength="100"
+            required
+          >
+
+          <datalist id="categoriasProdutos">
+            <option value="Mercearia">
+            <option value="Café da manhã">
+            <option value="Petiscos">
+            <option value="Churrasco">
+            <option value="Frutos do mar">
+            <option value="Acompanhamentos">
+            <option value="Sobremesas">
+            <option value="Hortifrúti">
+            <option value="Limpeza e higiene">
+            <option value="Utensílios">
+            <option value="Outros">
+          </datalist>
+
+          <div class="campos-duplos">
+
+            <div>
+
+              <label for="quantidadeProduto">
+                Quantidade
+              </label>
+
+              <input
+                id="quantidadeProduto"
+                type="number"
+                min="0.001"
+                max="10000"
+                step="0.001"
+                required
+              >
+
+            </div>
+
+            <div>
+
+              <label for="unidadeProduto">
+                Unidade
+              </label>
+
+              <input
+                id="unidadeProduto"
+                list="unidadesProdutos"
+                maxlength="30"
+                required
+              >
+
+              <datalist id="unidadesProdutos">
+                <option value="kg">
+                <option value="g">
+                <option value="L">
+                <option value="ml">
+                <option value="un">
+                <option value="pacote">
+                <option value="caixa">
+                <option value="bandeja">
+                <option value="dúzia">
+                <option value="kit">
+              </datalist>
+
+            </div>
+
+          </div>
+
+          <label for="localProduto">
+            Local da compra
+          </label>
+
+          <select id="localProduto" required>
+            <option value="levar">
+              Levar de casa
+            </option>
+            <option value="praia">
+              Comprar na praia
+            </option>
+          </select>
+
+          <button id="salvarProduto" type="submit">
+            Cadastrar produto
+          </button>
+
+          <button
+            id="cancelarProduto"
+            class="botao-secundario"
+            type="button"
+          >
+            Cancelar
+          </button>
+
+        </form>
+
+        <p id="mensagemAdmin" role="status"></p>
+
+      </section>
+
+      <!-- LEVAR DE CASA -->
 
       <section id="moduloLevar" class="card">
 
@@ -118,14 +372,19 @@
 
         </div>
 
-        <label for="buscaProduto">Buscar produto</label>
+        <label for="buscaProduto">
+          Buscar produto
+        </label>
+
         <input
           type="search"
           id="buscaProduto"
           placeholder="Digite o nome do produto"
         >
 
-        <label for="filtroStatus">Filtrar por situação</label>
+        <label for="filtroStatus">
+          Filtrar por situação
+        </label>
 
         <select id="filtroStatus">
           <option value="todos">Todos</option>
@@ -141,36 +400,156 @@
 
       </section>
 
+      <!-- COMPRAR NA PRAIA -->
+
       <section id="moduloPraia" class="card" hidden>
+
         <h2>🌴 Comprar na praia</h2>
+
         <p>Lista de produtos para compra no destino.</p>
+
+        <div id="controlesPraia" hidden>
+
+          <p id="permissaoPraia"></p>
+
+          <div class="indicadores indicadores-praia">
+
+            <div>
+              <strong id="totalProdutosPraia">0</strong>
+              <span>Produtos</span>
+            </div>
+
+            <div>
+              <strong id="totalPendentesPraia">0</strong>
+              <span>Pendentes</span>
+            </div>
+
+            <div>
+              <strong id="totalCompradosPraia">0</strong>
+              <span>Comprados</span>
+            </div>
+
+          </div>
+
+          <div class="total-financeiro">
+            <span>Total das compras realizadas</span>
+            <strong id="totalPraia">Carregando...</strong>
+          </div>
+
+          <label for="buscaPraia">
+            Buscar produto
+          </label>
+
+          <input
+            id="buscaPraia"
+            type="search"
+            placeholder="Digite o nome do produto"
+          >
+
+          <label for="filtroPraia">
+            Filtrar por situação
+          </label>
+
+          <select id="filtroPraia">
+            <option value="todos">Todos</option>
+            <option value="disponivel">Pendentes</option>
+            <option value="comprado">Comprados</option>
+          </select>
+
+        </div>
+
+        <p id="mensagemPraia" role="status"></p>
+
         <div id="listaPraia"></div>
+
       </section>
+
+      <!-- BEBIDAS -->
 
       <section id="moduloBebidas" class="card" hidden>
+
         <h2>🥤 Bebidas</h2>
+
         <p>Gestão de bebidas — Equipe JVV</p>
+
         <p id="permissaoBebidas"></p>
+
         <form id="formBebidas" hidden>
-          <label for="nomeBebida">Bebida</label>
-          <input id="nomeBebida" maxlength="100" required>
-          <label for="quantidadeBebida">Quantidade (unidades)</label>
-          <input id="quantidadeBebida" type="number" min="1" max="10000" step="1" required>
-          <label for="precoBebida">Valor unitário (R$)</label>
-          <input id="precoBebida" type="number" min="0" max="10000" step="0.01" required>
+
+          <label for="nomeBebida">
+            Bebida
+          </label>
+
+          <input
+            id="nomeBebida"
+            maxlength="100"
+            required
+          >
+
+          <label for="quantidadeBebida">
+            Quantidade (unidades)
+          </label>
+
+          <input
+            id="quantidadeBebida"
+            type="number"
+            min="1"
+            max="10000"
+            step="1"
+            required
+          >
+
+          <label for="precoBebida">
+            Valor unitário (R$)
+          </label>
+
+          <input
+            id="precoBebida"
+            type="number"
+            min="0"
+            max="10000"
+            step="0.01"
+            required
+          >
+
           <p id="previaBebida"></p>
-          <button id="salvarBebida" type="submit">Cadastrar bebida</button>
-          <button id="cancelarBebida" type="button" hidden>Cancelar edição</button>
+
+          <button id="salvarBebida" type="submit">
+            Cadastrar bebida
+          </button>
+
+          <button
+            id="cancelarBebida"
+            type="button"
+            hidden
+          >
+            Cancelar edição
+          </button>
+
         </form>
+
         <p id="mensagemBebidas" role="status"></p>
+
         <p id="totalBebidas"></p>
+
         <div id="listaBebidas"></div>
+
       </section>
 
+      <!-- RATEIO -->
+
       <section id="moduloRateio" class="card" hidden>
+
         <h2>💰 Rateio de despesas</h2>
-        <p>Rateio de bebidas entre as três famílias. As despesas da praia serão incluídas em outra etapa.</p>
+
+        <p id="descricaoRateio">
+          Rateio de bebidas entre as três famílias.
+          As despesas da praia serão incluídas
+          em outra etapa.
+        </p>
+
         <div id="resumoRateio"></div>
+
       </section>
 
     </section>
@@ -178,9 +557,16 @@
   </main>
 
   <footer>
+
     <p>SINGE © 2026</p>
-    <p>Organizando momentos, compartilhando memórias.</p>
+
+    <p>
+      Organizando momentos,
+      compartilhando memórias.
+    </p>
+
     <span>🎄 🌊 ❤️</span>
+
   </footer>
 
   <script type="module" src="app.js?v=2"></script>
