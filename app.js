@@ -1319,3 +1319,498 @@ if (btnRecuperar) {
     }
   });
 }
+
+// =====================================
+// SINGE 1.0 — GESTÃO ADMINISTRATIVA
+// =====================================
+
+// Idioma dos e-mails do Firebase
+
+auth.languageCode = "pt-BR";
+
+let produtoEmEdicao = null;
+let salvandoProdutoAdmin = false;
+
+function podeAdministrarProdutos() {
+  return usuarioAtual?.perfil === "admin"
+    && usuarioAtual?.ativo === true;
+}
+
+// Seletor de produtos disponíveis
+
+const seletorAdmin = document.createElement("select");
+
+seletorAdmin.id = "seletorProdutoAdmin";
+
+seletorAdmin.setAttribute(
+  "aria-label",
+  "Selecionar produto para editar ou excluir"
+);
+
+const tituloSeletorAdmin = document.createElement("label");
+
+tituloSeletorAdmin.htmlFor = "seletorProdutoAdmin";
+
+tituloSeletorAdmin.textContent =
+  "Gerenciar produto existente";
+
+const btnEditarAdmin = document.createElement("button");
+
+btnEditarAdmin.type = "button";
+btnEditarAdmin.textContent = "Editar";
+btnEditarAdmin.className = "botao-secundario";
+
+const btnExcluirAdmin = document.createElement("button");
+
+btnExcluirAdmin.type = "button";
+btnExcluirAdmin.textContent = "Excluir";
+btnExcluirAdmin.className = "botao-excluir";
+btnExcluirAdmin.style.marginLeft = "8px";
+
+const painelEdicaoAdmin = document.createElement("div");
+
+painelEdicaoAdmin.append(
+  tituloSeletorAdmin,
+  seletorAdmin,
+  btnEditarAdmin,
+  btnExcluirAdmin
+);
+
+el("formProduto").before(painelEdicaoAdmin);
+
+// Atualização dos produtos disponíveis
+
+function atualizarGestaoAdmin() {
+
+  const permitido = podeAdministrarProdutos();
+
+  el("areaAdministrativa").hidden = !permitido;
+
+  if (!permitido) return;
+
+  const selecionado = seletorAdmin.value;
+
+  seletorAdmin.replaceChildren();
+
+  const inicial = document.createElement("option");
+
+  inicial.value = "";
+  inicial.textContent = "Selecione um produto";
+
+  seletorAdmin.append(inicial);
+
+  produtos.filter(produto =>
+    produto.status === "disponivel" &&
+    produto.familiaResponsavel === 0 &&
+    !("quantidadeComprada" in produto) &&
+    !("precoUnitarioCentavos" in produto)
+  ).forEach(produto => {
+
+    const opcao = document.createElement("option");
+
+    opcao.value = produto.id;
+
+    const local = produto.localCompra === "levar"
+      ? "Casa"
+      : "Praia";
+
+    opcao.textContent =
+      `${produto.nome} — ${local}`;
+
+    seletorAdmin.append(opcao);
+  });
+
+  seletorAdmin.value = selecionado;
+
+  atualizarBotoesAdmin();
+}
+
+function atualizarBotoesAdmin() {
+
+  const bloqueado =
+    !seletorAdmin.value ||
+    salvandoProdutoAdmin;
+
+  btnEditarAdmin.disabled = bloqueado;
+  btnExcluirAdmin.disabled = bloqueado;
+
+  el("btnAdicionarProduto").disabled =
+    salvandoProdutoAdmin;
+}
+
+seletorAdmin.addEventListener(
+  "change",
+  atualizarBotoesAdmin
+);
+
+// Limpar formulário
+
+function limparFormularioProduto() {
+
+  produtoEmEdicao = null;
+
+  el("formProduto").reset();
+
+  el("formProduto").hidden = true;
+
+  el("localProduto").disabled = false;
+
+  el("tituloFormProduto").textContent =
+    "Cadastrar novo produto";
+
+  el("salvarProduto").textContent =
+    "Cadastrar produto";
+}
+
+// Abrir cadastro
+
+el("btnAdicionarProduto").addEventListener(
+  "click", () => {
+
+    if (!podeAdministrarProdutos()) return;
+
+    limparFormularioProduto();
+
+    el("localProduto").value =
+      el("moduloPraia").hidden
+        ? "levar"
+        : "praia";
+
+    el("formProduto").hidden = false;
+
+    mensagem("mensagemAdmin", "");
+
+    el("nomeProduto").focus();
+  }
+);
+
+// Cancelar cadastro ou edição
+
+el("cancelarProduto").addEventListener(
+  "click", limparFormularioProduto
+);
+
+// Editar produto
+
+btnEditarAdmin.addEventListener("click", () => {
+
+  if (!podeAdministrarProdutos()) return;
+
+  const produto = produtos.find(
+    item => item.id === seletorAdmin.value
+  );
+
+  if (!produto ||
+      produto.status !== "disponivel" ||
+      produto.familiaResponsavel !== 0) {
+
+    mensagem(
+      "mensagemAdmin",
+      "Este produto não está disponível para edição.",
+      true
+    );
+
+    return;
+  }
+
+  produtoEmEdicao = produto.id;
+
+  el("nomeProduto").value = produto.nome;
+
+  el("categoriaProduto").value =
+    produto.categoria;
+
+  el("quantidadeProduto").value =
+    produto.quantidade;
+
+  el("unidadeProduto").value =
+    produto.unidade;
+
+  el("localProduto").value =
+    produto.localCompra;
+
+  el("localProduto").disabled = true;
+
+  el("tituloFormProduto").textContent =
+    "Editar produto";
+
+  el("salvarProduto").textContent =
+    "Salvar alterações";
+
+  el("formProduto").hidden = false;
+
+  mensagem("mensagemAdmin", "");
+
+  el("nomeProduto").focus();
+});
+
+// Salvar produto
+
+el("formProduto").addEventListener(
+  "submit", async evento => {
+
+    evento.preventDefault();
+
+    if (!podeAdministrarProdutos() ||
+        salvandoProdutoAdmin) return;
+
+    const sessao = versaoSessao;
+
+    const idEdicao = produtoEmEdicao;
+
+    const nome =
+      el("nomeProduto").value.trim();
+
+    const categoria =
+      el("categoriaProduto").value.trim();
+
+    const quantidade =
+      Number(el("quantidadeProduto").value);
+
+    const unidade =
+      el("unidadeProduto").value.trim();
+
+    const localCompra =
+      el("localProduto").value;
+
+    if (
+      !nome || nome.length > 100 ||
+      !categoria || categoria.length > 100 ||
+      !unidade || unidade.length > 30 ||
+      !Number.isFinite(quantidade) ||
+      quantidade <= 0 ||
+      quantidade > 10000 ||
+      !["levar", "praia"].includes(localCompra)
+    ) {
+
+      mensagem(
+        "mensagemAdmin",
+        "Confira os dados do produto.",
+        true
+      );
+
+      return;
+    }
+
+    salvandoProdutoAdmin = true;
+
+    el("salvarProduto").disabled = true;
+    el("cancelarProduto").disabled = true;
+
+    atualizarBotoesAdmin();
+
+    try {
+
+      const dados = {
+        nome,
+        categoria,
+        quantidade,
+        unidade
+      };
+
+      if (idEdicao) {
+
+        const referencia = doc(
+          db, "produtos", idEdicao
+        );
+
+        await runTransaction(
+          db, async transacao => {
+
+            const registro =
+              await transacao.get(referencia);
+
+            if (!registro.exists()) {
+              throw new Error(
+                "Produto não encontrado."
+              );
+            }
+
+            const atual = registro.data();
+
+            if (
+              atual.status !== "disponivel" ||
+              atual.familiaResponsavel !== 0
+            ) {
+              throw new Error(
+                "Produto não está mais disponível."
+              );
+            }
+
+            transacao.update(referencia, dados);
+          }
+        );
+
+      } else {
+
+        await addDoc(
+          collection(db, "produtos"),
+          {
+            ...dados,
+            localCompra,
+            status: "disponivel",
+            familiaResponsavel: 0
+          }
+        );
+      }
+
+      if (sessao !== versaoSessao) return;
+
+      limparFormularioProduto();
+
+      mensagem(
+        "mensagemAdmin",
+        idEdicao
+          ? "Produto atualizado com sucesso!"
+          : "Produto cadastrado com sucesso!"
+      );
+
+    } catch (erro) {
+
+      console.error(erro);
+
+      if (sessao === versaoSessao) {
+
+        mensagem(
+          "mensagemAdmin",
+          "Não foi possível salvar. Confira se o produto continua disponível.",
+          true
+        );
+      }
+
+    } finally {
+
+      salvandoProdutoAdmin = false;
+
+      el("salvarProduto").disabled = false;
+      el("cancelarProduto").disabled = false;
+
+      atualizarBotoesAdmin();
+    }
+  }
+);
+
+// Excluir produto
+
+btnExcluirAdmin.addEventListener(
+  "click", async () => {
+
+    if (!podeAdministrarProdutos() ||
+        salvandoProdutoAdmin) return;
+
+    const produto = produtos.find(
+      item => item.id === seletorAdmin.value
+    );
+
+    if (!produto) return;
+
+    if (!confirm(
+      `Deseja realmente excluir ${produto.nome}?`
+    )) return;
+
+    const sessao = versaoSessao;
+
+    salvandoProdutoAdmin = true;
+
+    el("salvarProduto").disabled = true;
+    el("cancelarProduto").disabled = true;
+
+    atualizarBotoesAdmin();
+
+    try {
+
+      const referencia = doc(
+        db, "produtos", produto.id
+      );
+
+      await runTransaction(
+        db, async transacao => {
+
+          const registro =
+            await transacao.get(referencia);
+
+          if (!registro.exists()) {
+            throw new Error(
+              "Produto não encontrado."
+            );
+          }
+
+          const atual = registro.data();
+
+          if (
+            atual.status !== "disponivel" ||
+            atual.familiaResponsavel !== 0 ||
+            "quantidadeComprada" in atual ||
+            "precoUnitarioCentavos" in atual
+          ) {
+            throw new Error(
+              "Produto protegido contra exclusão."
+            );
+          }
+
+          transacao.delete(referencia);
+        }
+      );
+
+      if (sessao !== versaoSessao) return;
+
+      if (produtoEmEdicao === produto.id) {
+        limparFormularioProduto();
+      }
+
+      mensagem(
+        "mensagemAdmin",
+        "Produto excluído com sucesso!"
+      );
+
+    } catch (erro) {
+
+      console.error(erro);
+
+      if (sessao === versaoSessao) {
+
+        mensagem(
+          "mensagemAdmin",
+          "Não foi possível excluir. O produto pode estar protegido.",
+          true
+        );
+      }
+
+    } finally {
+
+      salvandoProdutoAdmin = false;
+
+      el("salvarProduto").disabled = false;
+      el("cancelarProduto").disabled = false;
+
+      atualizarBotoesAdmin();
+    }
+  }
+);
+
+// Integração com a atualização em tempo real
+
+const renderizarProdutosOriginalAdmin =
+  renderizarProdutos;
+
+renderizarProdutos = function (...argumentos) {
+
+  renderizarProdutosOriginalAdmin(...argumentos);
+
+  atualizarGestaoAdmin();
+};
+
+// Limpeza da área administrativa ao sair
+
+onAuthStateChanged(auth, usuario => {
+
+  el("areaAdministrativa").hidden = true;
+
+  limparFormularioProduto();
+
+  seletorAdmin.replaceChildren();
+
+  mensagem("mensagemAdmin", "");
+});
+
+atualizarGestaoAdmin();
