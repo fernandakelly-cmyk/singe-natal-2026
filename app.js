@@ -1814,3 +1814,896 @@ onAuthStateChanged(auth, usuario => {
 });
 
 atualizarGestaoAdmin();
+
+
+
+// =====================================
+// SINGE 1.0 — COMPRAS NA PRAIA
+// =====================================
+
+let produtosCarregados = false;
+let compraPraiaEmEdicao = null;
+let salvandoCompraPraia = false;
+
+function podeGerenciarPraia() {
+  return podeAdministrarProdutos();
+}
+
+function subtotalPraiaCentavos(produto) {
+
+  const quantidade = produto.quantidadeComprada;
+  const preco = produto.precoUnitarioCentavos;
+
+  if (
+    typeof quantidade !== "number" ||
+    !Number.isFinite(quantidade) ||
+    quantidade <= 0 ||
+    quantidade > 10000 ||
+    !Number.isInteger(preco) ||
+    preco < 0 ||
+    preco > 1000000
+  ) {
+    return null;
+  }
+
+  return Math.round(quantidade * preco);
+}
+
+function totalPraiaCentavos() {
+
+  if (!produtosCarregados) return null;
+
+  let total = 0;
+
+  for (const produto of produtos) {
+
+    if (
+      produto.localCompra !== "praia" ||
+      produto.status !== "comprado"
+    ) continue;
+
+    const subtotal = subtotalPraiaCentavos(produto);
+
+    if (subtotal === null) return null;
+
+    total += subtotal;
+
+    if (!Number.isSafeInteger(total)) return null;
+  }
+
+  return total;
+}
+
+// =====================================
+// FORMULÁRIO DE COMPRA
+// =====================================
+
+const formCompraPraia = document.createElement("form");
+
+formCompraPraia.id = "formCompraPraia";
+formCompraPraia.className = "produto";
+formCompraPraia.hidden = true;
+
+formCompraPraia.innerHTML = `
+  <h3 id="tituloCompraPraia">Registrar compra</h3>
+
+  <p id="planejamentoCompraPraia"></p>
+
+  <label for="quantidadeRealPraia">
+    Quantidade comprada
+  </label>
+
+  <input
+    id="quantidadeRealPraia"
+    type="number"
+    min="0.001"
+    max="10000"
+    step="0.001"
+    required
+  >
+
+  <label for="precoRealPraia">
+    Valor unitário (R$)
+  </label>
+
+  <input
+    id="precoRealPraia"
+    type="number"
+    min="0"
+    max="10000"
+    step="0.01"
+    required
+  >
+
+  <p>
+    <strong id="previaCompraPraia">
+      Subtotal: R$ 0,00
+    </strong>
+  </p>
+
+  <button id="salvarCompraPraia" type="submit">
+    Registrar compra
+  </button>
+
+  <button
+    id="cancelarCompraPraia"
+    class="botao-secundario"
+    type="button"
+  >
+    Cancelar
+  </button>
+
+  <p id="mensagemFormPraia" role="status"></p>
+`;
+
+el("listaPraia").before(formCompraPraia);
+
+function limparCompraPraia() {
+
+  compraPraiaEmEdicao = null;
+
+  formCompraPraia.reset();
+  formCompraPraia.hidden = true;
+
+  el("salvarCompraPraia").disabled = false;
+  el("cancelarCompraPraia").disabled = false;
+
+  mensagem("mensagemFormPraia", "");
+}
+
+function dadosCompraPraia() {
+
+  const quantidade = el("quantidadeRealPraia").value;
+  const preco = el("precoRealPraia").value;
+
+  if (quantidade === "" || preco === "") {
+    return null;
+  }
+
+  return {
+    quantidadeComprada: Number(quantidade),
+    precoUnitarioCentavos:
+      Math.round(Number(preco) * 100)
+  };
+}
+
+function atualizarPreviaPraia() {
+
+  const dados = dadosCompraPraia();
+
+  const subtotal = dados
+    ? subtotalPraiaCentavos(dados)
+    : null;
+
+  el("previaCompraPraia").textContent =
+    subtotal === null
+      ? "Informe a quantidade e o valor."
+      : `Subtotal: ${moeda(subtotal / 100)}`;
+}
+
+el("quantidadeRealPraia").addEventListener(
+  "input", atualizarPreviaPraia
+);
+
+el("precoRealPraia").addEventListener(
+  "input", atualizarPreviaPraia
+);
+
+el("cancelarCompraPraia").addEventListener(
+  "click", limparCompraPraia
+);
+
+function abrirCompraPraia(produto) {
+
+  if (
+    !podeGerenciarPraia() ||
+    salvandoCompraPraia
+  ) return;
+
+  compraPraiaEmEdicao = produto.id;
+
+  el("tituloCompraPraia").textContent =
+    produto.nome;
+
+  el("planejamentoCompraPraia").textContent =
+    `Quantidade planejada: ${produto.quantidade} ${produto.unidade}`;
+
+  el("quantidadeRealPraia").value =
+    produto.quantidadeComprada ??
+    produto.quantidade;
+
+  el("precoRealPraia").value =
+    Number.isInteger(produto.precoUnitarioCentavos)
+      ? produto.precoUnitarioCentavos / 100
+      : "";
+
+  el("salvarCompraPraia").textContent =
+    produto.status === "comprado"
+      ? "Salvar alterações"
+      : "Registrar compra";
+
+  mensagem("mensagemFormPraia", "");
+
+  formCompraPraia.hidden = false;
+
+  atualizarPreviaPraia();
+
+  formCompraPraia.scrollIntoView({
+    behavior: "smooth",
+    block: "start"
+  });
+}
+
+// =====================================
+// SALVAR COMPRA NA PRAIA
+// =====================================
+
+formCompraPraia.addEventListener(
+  "submit", async evento => {
+
+    evento.preventDefault();
+
+    if (
+      !podeGerenciarPraia() ||
+      !compraPraiaEmEdicao ||
+      salvandoCompraPraia
+    ) return;
+
+    const dados = dadosCompraPraia();
+
+    if (
+      !dados ||
+      subtotalPraiaCentavos(dados) === null
+    ) {
+
+      mensagem(
+        "mensagemFormPraia",
+        "Confira a quantidade e o valor.",
+        true
+      );
+
+      return;
+    }
+
+    const sessao = versaoSessao;
+    const id = compraPraiaEmEdicao;
+
+    salvandoCompraPraia = true;
+
+    el("salvarCompraPraia").disabled = true;
+    el("cancelarCompraPraia").disabled = true;
+
+    try {
+
+      const referencia = doc(db, "produtos", id);
+
+      await runTransaction(db, async transacao => {
+
+        const registro =
+          await transacao.get(referencia);
+
+        if (
+          sessao !== versaoSessao ||
+          !podeGerenciarPraia() ||
+          !registro.exists()
+        ) {
+          throw new Error("Operação indisponível.");
+        }
+
+        const atual = registro.data();
+
+        if (
+          atual.localCompra !== "praia" ||
+          atual.familiaResponsavel !== 0 ||
+          !["disponivel", "comprado"]
+            .includes(atual.status)
+        ) {
+          throw new Error("Produto não elegível.");
+        }
+
+        transacao.update(referencia, {
+          status: "comprado",
+          ...dados
+        });
+      });
+
+      if (sessao !== versaoSessao) return;
+
+      limparCompraPraia();
+
+      mensagem(
+        "mensagemPraia",
+        "Compra registrada com sucesso!"
+      );
+
+    } catch (erro) {
+
+      console.error(erro);
+
+      if (sessao === versaoSessao) {
+
+        mensagem(
+          "mensagemFormPraia",
+          "Não foi possível registrar a compra.",
+          true
+        );
+      }
+
+    } finally {
+
+      salvandoCompraPraia = false;
+
+      if (sessao === versaoSessao) {
+
+        el("salvarCompraPraia").disabled = false;
+        el("cancelarCompraPraia").disabled = false;
+      }
+    }
+  }
+);
+
+// =====================================
+// DESFAZER COMPRA
+// =====================================
+
+async function desfazerCompraPraia(produto) {
+
+  if (
+    !podeGerenciarPraia() ||
+    salvandoCompraPraia
+  ) return;
+
+  if (!confirm(
+    `Deseja desfazer a compra de ${produto.nome}?`
+  )) return;
+
+  const sessao = versaoSessao;
+
+  salvandoCompraPraia = true;
+
+  try {
+
+    const { deleteField } = await import(
+      "https://www.gstatic.com/firebasejs/11.6.1/firebase-firestore.js"
+    );
+
+    if (sessao !== versaoSessao) return;
+
+    const referencia = doc(
+      db, "produtos", produto.id
+    );
+
+    await runTransaction(db, async transacao => {
+
+      const registro =
+        await transacao.get(referencia);
+
+      if (
+        sessao !== versaoSessao ||
+        !podeGerenciarPraia() ||
+        !registro.exists()
+      ) {
+        throw new Error("Operação indisponível.");
+      }
+
+      const atual = registro.data();
+
+      if (
+        atual.localCompra !== "praia" ||
+        atual.status !== "comprado" ||
+        atual.familiaResponsavel !== 0
+      ) {
+        throw new Error("Compra não encontrada.");
+      }
+
+      transacao.update(referencia, {
+
+        status: "disponivel",
+
+        quantidadeComprada: deleteField(),
+
+        precoUnitarioCentavos: deleteField()
+      });
+    });
+
+    if (sessao !== versaoSessao) return;
+
+    limparCompraPraia();
+
+    mensagem(
+      "mensagemPraia",
+      "Compra desfeita com sucesso!"
+    );
+
+  } catch (erro) {
+
+    console.error(erro);
+
+    if (sessao === versaoSessao) {
+
+      mensagem(
+        "mensagemPraia",
+        "Não foi possível desfazer a compra.",
+        true
+      );
+    }
+
+  } finally {
+
+    salvandoCompraPraia = false;
+  }
+}
+
+// =====================================
+// INDICADORES E LISTAGEM DA PRAIA
+// =====================================
+
+renderizarPraia = function () {
+
+  const lista = el("listaPraia");
+
+  lista.replaceChildren();
+
+  el("controlesPraia").hidden = !usuarioAtual;
+
+  if (!usuarioAtual) return;
+
+  el("permissaoPraia").textContent =
+    podeGerenciarPraia()
+      ? "Você é responsável pelo registro das compras."
+      : "Acompanhe as compras realizadas e os valores.";
+
+  if (!produtosCarregados) {
+
+    el("totalProdutosPraia").textContent = "—";
+    el("totalPendentesPraia").textContent = "—";
+    el("totalCompradosPraia").textContent = "—";
+
+    el("totalPraia").textContent =
+      "Aguardando dados";
+
+    return;
+  }
+
+  const itens = produtos.filter(
+    p => p.localCompra === "praia"
+  );
+
+  el("totalProdutosPraia").textContent =
+    itens.length;
+
+  el("totalPendentesPraia").textContent =
+    itens.filter(
+      p => p.status === "disponivel"
+    ).length;
+
+  el("totalCompradosPraia").textContent =
+    itens.filter(
+      p => p.status === "comprado"
+    ).length;
+
+  const total = totalPraiaCentavos();
+
+  el("totalPraia").textContent =
+    total === null
+      ? "Total indisponível"
+      : moeda(total / 100);
+
+  const busca = normalizar(
+    el("buscaPraia").value
+  );
+
+  const filtro = el("filtroPraia").value;
+
+  const filtrados = itens.filter(produto =>
+
+    normalizar(produto.nome).includes(busca) &&
+
+    (
+      filtro === "todos" ||
+      produto.status === filtro
+    )
+  );
+
+  if (!filtrados.length) {
+
+    lista.append(
+      criarTexto("p", "Nenhum produto encontrado.")
+    );
+
+    return;
+  }
+
+  filtrados.forEach(produto => {
+
+    const cartao = document.createElement("article");
+
+    cartao.className = "produto";
+
+    cartao.append(
+
+      criarTexto("h3", produto.nome),
+
+      criarTexto("p", produto.categoria),
+
+      criarTexto(
+        "p",
+        `Planejado: ${produto.quantidade} ${produto.unidade}`
+      )
+    );
+
+    const comprado =
+      produto.status === "comprado";
+
+    const pendente =
+      produto.status === "disponivel";
+
+    cartao.append(
+
+      criarTexto(
+        "span",
+        comprado
+          ? "Comprado"
+          : pendente
+            ? "Pendente"
+            : "Situação indefinida",
+        `status ${produto.status}`
+      )
+    );
+
+    if (comprado) {
+
+      const subtotal =
+        subtotalPraiaCentavos(produto);
+
+      cartao.append(
+
+        criarTexto(
+          "p",
+          `Comprado: ${produto.quantidadeComprada} ${produto.unidade}`
+        ),
+
+        criarTexto(
+          "p",
+          `Valor unitário: ${moeda(produto.precoUnitarioCentavos / 100)}`
+        ),
+
+        criarTexto(
+          "strong",
+          subtotal === null
+            ? "Valor indisponível"
+            : `Subtotal: ${moeda(subtotal / 100)}`
+        )
+      );
+    }
+
+    if (podeGerenciarPraia()) {
+
+      const acoes = document.createElement("div");
+
+      if (comprado) {
+
+        const editar = criarBotao(
+          "Editar compra",
+          () => abrirCompraPraia(produto)
+        );
+
+        const desfazer = criarBotao(
+          "Desfazer compra",
+          () => desfazerCompraPraia(produto)
+        );
+
+        desfazer.className = "botao-excluir";
+
+        acoes.append(editar, desfazer);
+
+      } else if (pendente) {
+
+        acoes.append(
+
+          criarBotao(
+            "Registrar compra",
+            () => abrirCompraPraia(produto)
+          )
+        );
+      }
+
+      cartao.append(acoes);
+    }
+
+    lista.append(cartao);
+  });
+};
+
+el("buscaPraia").addEventListener(
+  "input", renderizarPraia
+);
+
+el("filtroPraia").addEventListener(
+  "change", renderizarPraia
+);
+
+// =====================================
+// RATEIO INTEGRADO
+// =====================================
+
+function parcelaFamilia(total, familia) {
+
+  const base = Math.floor(total / 3);
+  const resto = total % 3;
+
+  return base + (familia <= resto ? 1 : 0);
+}
+
+atualizarRateio = function () {
+
+  const resumo = el("resumoRateio");
+
+  resumo.replaceChildren();
+
+  if (!usuarioAtual) return;
+
+  el("descricaoRateio").textContent =
+    "As despesas com bebidas e compras na praia são divididas igualmente entre as três famílias.";
+
+  if (
+    !produtosCarregados ||
+    !bebidasCarregadas
+  ) {
+
+    resumo.append(
+      criarTexto(
+        "p",
+        "Aguardando os dados financeiros."
+      )
+    );
+
+    return;
+  }
+
+  const totalPraia = totalPraiaCentavos();
+
+  const totalBebidas = totalBebidasCentavos();
+
+  if (
+    totalPraia === null ||
+    totalBebidas === null ||
+    !Number.isSafeInteger(totalPraia + totalBebidas)
+  ) {
+
+    resumo.append(
+      criarTexto(
+        "p",
+        "Não foi possível calcular o rateio."
+      )
+    );
+
+    return;
+  }
+
+  const totalGeral = totalPraia + totalBebidas;
+
+  function cartaoFinanceiro(titulo, valor) {
+
+    const cartao = document.createElement("article");
+
+    cartao.className = "produto";
+
+    cartao.append(
+
+      criarTexto("h3", titulo),
+
+      criarTexto("h2", moeda(valor / 100))
+    );
+
+    return cartao;
+  }
+
+  resumo.append(
+
+    cartaoFinanceiro(
+      "🌴 Compras na praia", totalPraia
+    ),
+
+    cartaoFinanceiro(
+      "🥤 Bebidas", totalBebidas
+    ),
+
+    cartaoFinanceiro(
+      "💰 Total geral", totalGeral
+    )
+  );
+
+  for (let familia = 1; familia <= 3; familia++) {
+
+    const praia = parcelaFamilia(
+      totalPraia, familia
+    );
+
+    const bebida = parcelaFamilia(
+      totalBebidas, familia
+    );
+
+    const cartao = document.createElement("article");
+
+    cartao.className = "produto";
+
+    const minhaFamilia =
+      usuarioAtual.familia === familia;
+
+    cartao.append(
+
+      criarTexto(
+        "h3",
+        minhaFamilia
+          ? `Família ${familia} — Minha família`
+          : `Família ${familia}`
+      ),
+
+      criarTexto(
+        "p",
+        `Praia: ${moeda(praia / 100)}`
+      ),
+
+      criarTexto(
+        "p",
+        `Bebidas: ${moeda(bebida / 100)}`
+      ),
+
+      criarTexto(
+        "h2",
+        moeda((praia + bebida) / 100)
+      )
+    );
+
+    if (minhaFamilia) {
+
+      cartao.style.borderLeft =
+        "5px solid #174D3D";
+    }
+
+    resumo.append(cartao);
+  }
+
+  resumo.append(
+
+    criarTexto(
+      "p",
+      "Divisão igualitária entre as três famílias, independentemente do número de integrantes."
+    )
+  );
+
+  if (
+    totalPraia % 3 !== 0 ||
+    totalBebidas % 3 !== 0
+  ) {
+
+    resumo.append(
+
+      criarTexto(
+        "p",
+        "Os centavos restantes são distribuídos entre as famílias para que a soma das parcelas corresponda ao total."
+      )
+    );
+  }
+};
+
+// =====================================
+// INTEGRAÇÃO EM TEMPO REAL
+// =====================================
+
+carregarProdutos = function () {
+
+  const sessao = versaoSessao;
+
+  produtosCarregados = false;
+
+  mensagem(
+    "mensagemProdutos",
+    "Carregando produtos..."
+  );
+
+  mensagem(
+    "mensagemPraia",
+    "Carregando produtos..."
+  );
+
+  renderizarPraia();
+  atualizarRateio();
+
+  cancelarEscuta = onSnapshot(
+
+    collection(db, "produtos"),
+
+    snapshot => {
+
+      if (sessao !== versaoSessao) return;
+
+      produtos = snapshot.docs.map(item => ({
+        ...item.data(),
+        id: item.id
+      }));
+
+      produtos.sort((a, b) =>
+
+        String(a.nome).localeCompare(
+          String(b.nome), "pt-BR"
+        )
+      );
+
+      produtosCarregados = true;
+
+      atualizarIndicadores();
+      renderizarProdutos();
+      renderizarPraia();
+      atualizarRateio();
+
+      mensagem("mensagemProdutos", "");
+
+      if (
+        el("mensagemPraia").textContent ===
+        "Carregando produtos..."
+      ) {
+        mensagem("mensagemPraia", "");
+      }
+    },
+
+    erro => {
+
+      if (sessao !== versaoSessao) return;
+
+      produtos = [];
+      produtosCarregados = false;
+
+      [
+        "totalProdutos",
+        "totalDisponiveis",
+        "totalReservados",
+        "totalComprados"
+      ].forEach(id => {
+        el(id).textContent = "—";
+      });
+
+      el("listaProdutos").replaceChildren();
+
+      atualizarGestaoAdmin();
+      renderizarPraia();
+      atualizarRateio();
+
+      mensagem(
+        "mensagemProdutos",
+        "Não foi possível carregar os produtos.",
+        true
+      );
+
+      mensagem(
+        "mensagemPraia",
+        "Não foi possível carregar os produtos.",
+        true
+      );
+
+      console.error(erro);
+    }
+  );
+};
+
+// LIMPEZA AO ALTERAR A SESSÃO
+
+onAuthStateChanged(auth, () => {
+
+  produtosCarregados = false;
+
+  limparCompraPraia();
+
+  el("controlesPraia").hidden = true;
+
+  el("buscaPraia").value = "";
+  el("filtroPraia").value = "todos";
+
+  el("buscaProduto").value = "";
+  el("filtroStatus").value = "todos";
+
+  mensagem("mensagemPraia", "");
+});
+
+// FIM DA ATUALIZAÇÃO
