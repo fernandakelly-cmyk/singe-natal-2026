@@ -1129,3 +1129,193 @@ function atualizarRateio() {
     );
   }
 }
+
+// =====================================
+// SINGE 1.0 — CARTÃO ANIMADO DE NATAL
+// =====================================
+
+function iniciarCartaoNatal() {
+
+  const cartao = el("cartaoNatal");
+  const estrelas = el("estrelasNatal");
+  const botao = el("btnCelebrar");
+
+  if (!cartao || !estrelas || !botao) return;
+
+  let visualizado = false;
+
+  try {
+    visualizado =
+      sessionStorage.getItem("singeNatal2026") === "sim";
+  } catch (erro) {
+    console.warn(erro);
+  }
+
+  if (visualizado) return;
+
+  estrelas.replaceChildren();
+
+  for (let i = 0; i < 40; i++) {
+
+    const estrela = document.createElement("span");
+
+    estrela.className = "estrela-natal";
+
+    estrela.textContent =
+      i % 4 === 0 ? "✦" : "·";
+
+    estrela.style.left =
+      `${Math.random() * 98}%`;
+
+    estrela.style.top =
+      `${Math.random() * 98}%`;
+
+    estrela.style.fontSize =
+      `${9 + Math.random() * 15}px`;
+
+    estrela.style.animationDelay =
+      `${Math.random() * 3}s`;
+
+    estrelas.append(estrela);
+  }
+
+  cartao.hidden = false;
+
+  document.body.classList.add("cartao-aberto");
+
+  const fundo = document.querySelectorAll(
+    "header, main, footer"
+  );
+
+  fundo.forEach(elemento => {
+    elemento.inert = true;
+  });
+
+  botao.focus();
+
+  function fecharCartao() {
+
+    cartao.hidden = true;
+
+    document.body.classList.remove("cartao-aberto");
+
+    fundo.forEach(elemento => {
+      elemento.inert = false;
+    });
+
+    try {
+      sessionStorage.setItem(
+        "singeNatal2026", "sim"
+      );
+    } catch (erro) {
+      console.warn(erro);
+    }
+
+    document.removeEventListener(
+      "keydown", controlarTeclado
+    );
+
+    if (!el("telaLogin").hidden) {
+      el("email").focus();
+    } else {
+      el("btnSair").focus();
+    }
+  }
+
+  function controlarTeclado(evento) {
+
+    if (evento.key === "Escape") {
+      fecharCartao();
+    }
+
+    if (evento.key === "Tab") {
+      evento.preventDefault();
+      botao.focus();
+    }
+  }
+
+  botao.addEventListener(
+    "click", fecharCartao, { once: true }
+  );
+
+  document.addEventListener(
+    "keydown", controlarTeclado
+  );
+}
+
+iniciarCartaoNatal();
+
+// =====================================
+// RECUPERAÇÃO DE SENHA
+// =====================================
+
+const btnRecuperar = el("btnRecuperarSenha");
+
+if (btnRecuperar) {
+
+  btnRecuperar.hidden = false;
+
+  btnRecuperar.addEventListener("click", async () => {
+
+    const campoEmail = el("email");
+    const email = campoEmail.value.trim();
+
+    if (!email || !campoEmail.checkValidity()) {
+
+      mensagem(
+        "mensagemLogin",
+        "Informe um e-mail válido para recuperar sua senha.",
+        true
+      );
+
+      campoEmail.focus();
+
+      return;
+    }
+
+    btnRecuperar.disabled = true;
+
+    mensagem(
+      "mensagemLogin",
+      "Solicitando recuperação de senha..."
+    );
+
+    try {
+
+      const { sendPasswordResetEmail } = await import(
+        "https://www.gstatic.com/firebasejs/11.6.1/firebase-auth.js"
+      );
+
+      await sendPasswordResetEmail(auth, email);
+
+      mensagem(
+        "mensagemLogin",
+        "Se o e-mail estiver cadastrado, você receberá um link para redefinir sua senha."
+      );
+
+    } catch (erro) {
+
+      if (erro.code === "auth/user-not-found") {
+
+        mensagem(
+          "mensagemLogin",
+          "Se o e-mail estiver cadastrado, você receberá um link para redefinir sua senha."
+        );
+
+      } else {
+
+        mensagem(
+          "mensagemLogin",
+          "Não foi possível solicitar a recuperação. Tente novamente mais tarde.",
+          true
+        );
+      }
+
+      console.error(erro);
+
+    } finally {
+
+      btnRecuperar.disabled = false;
+    }
+  });
+}
